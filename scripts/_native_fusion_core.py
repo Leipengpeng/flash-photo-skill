@@ -1,285 +1,125 @@
-"""Frozen F04/F06 math, exported without paths to private experiments.
-
-Only analytic local fitting. See references/native-fusion.md for provenance.
-"""
+_P='confidence'
+_O='fortran_order'
+_N='source'
+_M='recursive_iterations'
+_L='F01'
+_K='shape'
+_J='cols'
+_I='rows'
+_H='features'
+_G='recursive_range_EV'
+_F='F02'
+_E='recursive_sigma_anchor_px'
+_D=False
+_C=1.
+_B=True
+_A=None
 from pathlib import Path
-import hashlib
-import io
-import json
-import math
-import sys
-import zipfile
-import cv2
-import numpy as np
-from PIL import Image, ImageCms, ImageOps
+import hashlib,io,json,math,sys,zipfile,cv2,numpy as np
+from PIL import Image,ImageCms,ImageOps
 from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
-
 from _native_image_io import load_high_bit_rgb
-
 EPS=.001
 LUMA=np.array([.2126,.7152,.0722],np.float32)
 SRGB_PROFILE=ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB'))
 SRGB_ICC=SRGB_PROFILE.tobytes()
-
 def file_hash(path):
-    h=hashlib.sha256()
-    with Path(path).open('rb') as f:
-        for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
-    return h.hexdigest()
-
-def write_json(path,value):
-    Path(path).parent.mkdir(parents=True,exist_ok=True)
-    Path(path).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-
+	A=hashlib.sha256()
+	with Path(path).open('rb')as B:
+		for C in iter(lambda:B.read(1048576),b''):A.update(C)
+	return A.hexdigest()
+def write_json(path,value):Path(path).parent.mkdir(parents=_B,exist_ok=_B);Path(path).write_text(json.dumps(value,ensure_ascii=_D,indent=2)+'\n',encoding='utf-8')
 old=sys.modules[__name__]
-
-POLICY={'version': '8.0-detail-separation-six-experiments', 'anchor_stride': 2, 'native_neighbors': 9, 'space_scale_work_px': 4.0, 'color_scale_encoded_RGB': 0.075, 'epsilon_linear': 0.001, 'max_abs_EV': 3.0, 'energy_sigma_work_px': 8.0, 'multi_energy_sigma_work_px': [4.0, 8.0, 16.0], 'guide_sigma_work_px': 3.0, 'recursive_sigma_anchor_px': 4.0, 'recursive_range_EV': 0.25, 'recursive_iterations': 3, 'structure_derivative_sigma_work_px': 1.0, 'structure_statistics_sigma_work_px': 3.0, 'structure_confidence_NCC_low': 0.25, 'structure_confidence_NCC_high': 0.65, 'anti_texture_band_sigma_anchor_px': 1.0, 'anti_texture_statistics_sigma_anchor_px': 4.0, 'negative_projection_bound': -0.8, 'anti_texture_min_correlation': 0.15, 'trusted_fine_gain_bound_EV': 0.25, 'per_image_manual_parameters': False, 'output': 'native linear source times exp2(estimated gain); no RGB blur/warp/resize/sharpen', 'guide_maps_used': [], 'image_generation_upload_download_calls': 0}
-
+POLICY={'version':'8.0-detail-separation-six-experiments','anchor_stride':2,'native_neighbors':9,'space_scale_work_px':4.,'color_scale_encoded_RGB':.075,'epsilon_linear':.001,'max_abs_EV':3.,'energy_sigma_work_px':8.,'multi_energy_sigma_work_px':[4.,8.,16.],'guide_sigma_work_px':3.,_E:4.,_G:.25,_M:3,'structure_derivative_sigma_work_px':_C,'structure_statistics_sigma_work_px':3.,'structure_confidence_NCC_low':.25,'structure_confidence_NCC_high':.65,'anti_texture_band_sigma_anchor_px':_C,'anti_texture_statistics_sigma_anchor_px':4.,'negative_projection_bound':-.8,'anti_texture_min_correlation':.15,'trusted_fine_gain_bound_EV':.25,'per_image_manual_parameters':_D,'output':'native linear source times exp2(estimated gain); no RGB blur/warp/resize/sharpen','guide_maps_used':[],'image_generation_upload_download_calls':0}
 def load_source(path):
-    with Image.open(path) as im:
-        stored = im.size
-        image_format = im.format
-        orientation = int(im.getexif().get(274, 1))
-        high_bit = load_high_bit_rgb(path, im, orientation)
-        if high_bit is None:
-            im.load()
-            stored = im.size
-            orientation = int(im.getexif().get(274, 1))
-            profile = im.info.get('icc_profile')
-            image = ImageOps.exif_transpose(im)
-            if 'A' in image.getbands():
-                alpha = image.getchannel('A')
-            elif 'transparency' in image.info:
-                alpha = image.convert('RGBA').getchannel('A')
-            else:
-                alpha = None
-            if alpha is not None and alpha.getextrema() != (255, 255):
-                raise ValueError('Photographic input must be opaque')
-            if profile:
-                image = ImageCms.profileToProfile(image, ImageCms.ImageCmsProfile(io.BytesIO(profile)),
-                                                  SRGB_PROFILE, outputMode='RGB')
-                color = 'ICC converted to sRGB'
-            else:
-                image = image.convert('RGB')
-                color = 'unprofiled RGB assumed sRGB'
-            codes = np.asarray(image, np.uint8).copy()
-        else:
-            codes, color = high_bit
-            if image_format == 'TIFF':
-                stored = (int(im.tag_v2[256]), int(im.tag_v2[257]))
-    return codes, {'path': str(Path(path).resolve()), 'sha256': file_hash(path),
-                   'stored_size': list(stored), 'native_size': [codes.shape[1], codes.shape[0]],
-                   'exif_orientation': orientation, 'format': image_format,
-                   'bit_depth': np.iinfo(codes.dtype).bits, 'color': color}
-
-def srgb_to_linear(codes):
-    x = np.asarray(codes, np.float32) / np.float32(np.iinfo(codes.dtype).max)
-    return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4).astype(np.float32)
-
-def linear_to_float(x):
-    x = np.clip(x, 0, 1)
-    return np.where(x <= .0031308, x * 12.92, 1.055 * np.power(x, 1 / 2.4) - .055).astype(np.float32)
-
-def linear_to_srgb(x, dtype=np.uint8):
-    maximum = np.iinfo(dtype).max
-    return np.clip(np.rint(linear_to_float(x) * maximum), 0, maximum).astype(dtype)
-
-def area_weights(source_length, target_length):
-    """Pixel footprint overlap weights, not interpolated point samples."""
-    if not 0 < target_length <= source_length:
-        raise ValueError('Exact area integration is only used for downsampling')
-    scale = source_length / target_length
-    rows, cols, values = [], [], []
-    for j in range(target_length):
-        lo, hi = j * scale, (j + 1) * scale
-        for i in range(int(math.floor(lo)), min(source_length, int(math.ceil(hi)))):
-            overlap = max(0., min(hi, i + 1.) - max(lo, i))
-            if overlap:
-                rows.append(j); cols.append(i); values.append(overlap / scale)
-    return csr_matrix((np.asarray(values, np.float32), (rows, cols)),
-                      shape=(target_length, source_length), dtype=np.float32)
-
-def median(x,axis):
-    mid=(x.shape[axis]-1)//2
-    return np.take(np.partition(x,mid,axis=axis),mid,axis=axis)
-
-def make_anchors(low,ref,base):
-    rh,rw=low.shape[:2]
-    yy,xx=np.mgrid[0:rh:2,0:rw:2];rows=yy.ravel();cols=xx.ravel()
-    s=low[rows,cols];t=ref[rows,cols]
-    features=np.column_stack((cols/4.,rows/4.,base.linear_to_float(s)/.075)).astype(np.float32)
-    q=np.clip(np.log2((t+EPS)/(s+EPS)),-3,3).astype(np.float32)
-    y0=s@LUMA;y1=t@LUMA
-    return {'features':features,'rows':rows,'cols':cols,'source':s,'target':t,'q':q,
-            'luma_q':np.clip(np.log2((y1+EPS)/(y0+EPS)),-3,3).astype(np.float32),
-            'source_log_luma':np.log2(y0+EPS).astype(np.float32)}
-
+	M='RGB';I='A';D=path
+	with Image.open(D)as A:
+		F=A.size;J=A.format;G=int(A.getexif().get(274,1));K=load_high_bit_rgb(D,A,G)
+		if K is _A:
+			A.load();F=A.size;G=int(A.getexif().get(274,1));L=A.info.get('icc_profile');B=ImageOps.exif_transpose(A)
+			if I in B.getbands():E=B.getchannel(I)
+			elif'transparency'in B.info:E=B.convert('RGBA').getchannel(I)
+			else:E=_A
+			if E is not _A and E.getextrema()!=(255,255):raise ValueError('Photographic input must be opaque')
+			if L:B=ImageCms.profileToProfile(B,ImageCms.ImageCmsProfile(io.BytesIO(L)),SRGB_PROFILE,outputMode=M);H='ICC converted to sRGB'
+			else:B=B.convert(M);H='unprofiled RGB assumed sRGB'
+			C=np.asarray(B,np.uint8).copy()
+		else:
+			C,H=K
+			if J=='TIFF':F=int(A.tag_v2[256]),int(A.tag_v2[257])
+	return C,{'path':str(Path(D).resolve()),'sha256':file_hash(D),'stored_size':list(F),'native_size':[C.shape[1],C.shape[0]],'exif_orientation':G,'format':J,'bit_depth':np.iinfo(C.dtype).bits,'color':H}
+def srgb_to_linear(codes):B=codes;A=np.asarray(B,np.float32)/np.float32(np.iinfo(B.dtype).max);return np.where(A<=.04045,A/12.92,((A+.055)/1.055)**2.4).astype(np.float32)
+def linear_to_float(x):x=np.clip(x,0,1);return np.where(x<=.0031308,x*12.92,1.055*np.power(x,1/2.4)-.055).astype(np.float32)
+def linear_to_srgb(x,dtype=np.uint8):A=dtype;B=np.iinfo(A).max;return np.clip(np.rint(linear_to_float(x)*B),0,B).astype(A)
+def area_weights(source_length,target_length):
+	B=target_length;A=source_length
+	if not 0<B<=A:raise ValueError('Exact area integration is only used for downsampling')
+	C=A/B;F,G,H=[],[],[]
+	for D in range(B):
+		I,J=D*C,(D+1)*C
+		for E in range(int(math.floor(I)),min(A,int(math.ceil(J)))):
+			K=max(.0,min(J,E+_C)-max(I,E))
+			if K:F.append(D);G.append(E);H.append(K/C)
+	return csr_matrix((np.asarray(H,np.float32),(F,G)),shape=(B,A),dtype=np.float32)
+def median(x,axis):A=axis;B=(x.shape[A]-1)//2;return np.take(np.partition(x,B,axis=A),B,axis=A)
+def make_anchors(low,ref,base):F,G=low.shape[:2];H,I=np.mgrid[0:F:2,0:G:2];A=H.ravel();B=I.ravel();C=low[A,B];D=ref[A,B];J=np.column_stack((B/4.,A/4.,base.linear_to_float(C)/.075)).astype(np.float32);K=np.clip(np.log2((D+EPS)/(C+EPS)),-3,3).astype(np.float32);E=C@LUMA;L=D@LUMA;return{_H:J,_I:A,_J:B,_N:C,'target':D,'q':K,'luma_q':np.clip(np.log2((L+EPS)/(E+EPS)),-3,3).astype(np.float32),'source_log_luma':np.log2(E+EPS).astype(np.float32)}
 def model_neighbors(a):
-    tree=cKDTree(a['features'],compact_nodes=True,balanced_tree=True)
-    n=len(a['source']);k=min(25,n)
-    ids=np.empty((n,k),np.uint32);dist=np.empty((n,k),np.float32)
-    for start in range(0,n,8192):
-        stop=min(n,start+8192);d,i=tree.query(a['features'][start:stop],k=k,workers=2)
-        if k==1:d=d[:,None];i=i[:,None]
-        ids[start:stop]=i;dist[start:stop]=d
-    return ids,dist
-
+	I=cKDTree(a[_H],compact_nodes=_B,balanced_tree=_B);A=len(a[_N]);B=min(25,A);G=np.empty((A,B),np.uint32);H=np.empty((A,B),np.float32)
+	for C in range(0,A,8192):
+		D=min(A,C+8192);E,F=I.query(a[_H][C:D],k=B,workers=2)
+		if B==1:E=E[:,_A];F=F[:,_A]
+		G[C:D]=F;H[C:D]=E
+	return G,H
 def fit_nuisance(a,ids,dist,low):
-    log=np.log2(low+EPS).astype(np.float32)
-    gx=cv2.Sobel(log,cv2.CV_32F,1,0,ksize=3,scale=.125)
-    gy=cv2.Sobel(log,cv2.CV_32F,0,1,ksize=3,scale=.125)
-    ax=gx[a['rows'],a['cols']];ay=gy[a['rows'],a['cols']]
-    n=len(ids);out=np.empty((n,3),np.float32);motion=np.empty((n,2),np.float32)
-    for start in range(0,n,2048):
-        stop=min(n,start+2048);ind=ids[start:stop];b,k=ind.shape
-        x=np.zeros((b,k,3,5),np.float32)
-        for c in range(3):x[:,:,c,c]=1
-        x[:,:,:,3]=ax[ind];x[:,:,:,4]=ay[ind]
-        x=x.reshape(b,k*3,5);target=a['q'][ind].reshape(b,k*3)
-        initial=np.maximum(np.exp(-.5*np.minimum(dist[start:stop]**2,16)),.001).astype(np.float32)
-        initial=np.repeat(initial,3,axis=1);weights=initial.copy()
-        prior=median(a['q'][ind[:,:min(9,k)]],1)
-        for _ in range(3):
-            lhs=np.einsum('bki,bk,bkj->bij',x,weights,x)
-            lhs[:,np.arange(5),np.arange(5)]+=np.array([.002,.002,.002,.15,.15],np.float32)
-            rhs=np.einsum('bki,bk,bk->bi',x,weights,target)
-            rhs[:,:3]+=.002*prior
-            c=np.linalg.solve(lhs,rhs[...,None])[...,0].astype(np.float32)
-            norm=np.maximum(np.linalg.norm(c[:,3:],axis=1)/3.,1.)
-            c[:,3:]/=norm[:,None]
-            error=np.abs(target-np.einsum('bki,bi->bk',x,c))
-            scale=np.maximum(median(error,1)*1.4826,.04)
-            weights=initial*np.minimum(1.,1.5*scale[:,None]/np.maximum(error,1e-8))
-        corrected=a['q'][ind]-ax[ind]*c[:,None,3,None]-ay[ind]*c[:,None,4,None]
-        out[start:stop]=np.clip(median(corrected,1),-3,3)
-        motion[start:stop]=c[:,3:]
-    return out,motion
-
+	K=np.log2(low+EPS).astype(np.float32);T=cv2.Sobel(K,cv2.CV_32F,1,0,ksize=3,scale=.125);U=cv2.Sobel(K,cv2.CV_32F,0,1,ksize=3,scale=.125);L=T[a[_I],a[_J]];M=U[a[_I],a[_J]];E=len(ids);N=np.empty((E,3),np.float32);O=np.empty((E,2),np.float32)
+	for D in range(0,E,2048):
+		F=min(E,D+2048);C=ids[D:F];I,G=C.shape;A=np.zeros((I,G,3,5),np.float32)
+		for B in range(3):A[:,:,B,B]=1
+		A[:,:,:,3]=L[C];A[:,:,:,4]=M[C];A=A.reshape(I,G*3,5);P=a['q'][C].reshape(I,G*3);H=np.maximum(np.exp(-.5*np.minimum(dist[D:F]**2,16)),.001).astype(np.float32);H=np.repeat(H,3,axis=1);J=H.copy();V=median(a['q'][C[:,:min(9,G)]],1)
+		for Z in range(3):Q=np.einsum('bki,bk,bkj->bij',A,J,A);Q[:,np.arange(5),np.arange(5)]+=np.array([.002,.002,.002,.15,.15],np.float32);R=np.einsum('bki,bk,bk->bi',A,J,P);R[:,:3]+=.002*V;B=np.linalg.solve(Q,R[...,_A])[...,0].astype(np.float32);W=np.maximum(np.linalg.norm(B[:,3:],axis=1)/3.,_C);B[:,3:]/=W[:,_A];S=np.abs(P-np.einsum('bki,bi->bk',A,B));X=np.maximum(median(S,1)*1.4826,.04);J=H*np.minimum(_C,1.5*X[:,_A]/np.maximum(S,1e-08))
+		Y=a['q'][C]-L[C]*B[:,_A,3,_A]-M[C]*B[:,_A,4,_A];N[D:F]=np.clip(median(Y,1),-3,3);O[D:F]=B[:,3:]
+	return N,O
 def save_npz(path,arrays):
-    """Lossless standard NPZ, streamed to avoid a second native-size copy."""
-    path=Path(path);building=path.with_name(path.stem+'.building.npz')
-    with zipfile.ZipFile(building,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=2,allowZip64=True) as z:
-        for key,value in arrays.items():
-            value=np.asarray(value)
-            with z.open(key+'.npy','w',force_zip64=True) as f:
-                np.lib.format.write_array_header_2_0(f,{'descr':np.lib.format.dtype_to_descr(value.dtype),
-                    'fortran_order':False,'shape':value.shape})
-                if value.ndim==0:f.write(value.tobytes())
-                else:
-                    for start in range(0,len(value),8):f.write(np.ascontiguousarray(value[start:start+8]).tobytes())
-    building.replace(path)
-
+	B=path;B=Path(B);D=B.with_name(B.stem+'.building.npz')
+	with zipfile.ZipFile(D,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=2,allowZip64=_B)as F:
+		for(G,A)in arrays.items():
+			A=np.asarray(A)
+			with F.open(G+'.npy','w',force_zip64=_B)as C:
+				np.lib.format.write_array_header_2_0(C,{'descr':np.lib.format.dtype_to_descr(A.dtype),_O:_D,_K:A.shape})
+				if A.ndim==0:C.write(A.tobytes())
+				else:
+					for E in range(0,len(A),8):C.write(np.ascontiguousarray(A[E:E+8]).tobytes())
+	D.replace(B)
 def export_result(folder,final,source,base):
-    h,w=source.shape[:2];path=folder/'delta_linear.npz';building=folder/'delta_linear.building.npz'
-    limits=[float('inf'),-float('inf')];max_error=0
-    with zipfile.ZipFile(building,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=2,allowZip64=True) as z:
-        with z.open('delta_linear.npy','w',force_zip64=True) as f:
-            np.lib.format.write_array_header_2_0(f,{'descr':'<f4','fortran_order':False,'shape':(h,w,3)})
-            for y in range(0,h,8):
-                src=base.srgb_to_linear(source[y:y+8]);delta=base.srgb_to_linear(final[y:y+8])-src
-                if not np.all(np.isfinite(delta)):raise ValueError('Non-finite Delta')
-                limits[0]=min(limits[0],float(delta.min()));limits[1]=max(limits[1],float(delta.max()))
-                reconstructed = base.linear_to_srgb(src+delta, final.dtype).astype(np.int32)
-                error = np.max(np.abs(reconstructed-final[y:y+8].astype(np.int32)))
-                max_error=max(max_error,int(error));f.write(delta.astype('<f4',copy=False).tobytes())
-    if max_error:raise ValueError('Delta reconstruction failed')
-    building.replace(path)
-    stride=max(1,math.ceil(max(h,w)/900))
-    d=base.srgb_to_linear(final[::stride,::stride])-base.srgb_to_linear(source[::stride,::stride])
-    Image.fromarray(np.clip(np.rint(128+127*d),0,255).astype(np.uint8)).save(folder/'delta-preview.png')
-    report={'file':path.name,'key':'delta_linear','shape':[h,w,3],'dtype':'float32',
-            'space':'linear sRGB','definition':'decode(delivered final)-decode(original sRGB)',
-            'rgb_bit_depth':np.iinfo(final.dtype).bits,
-            'range':limits,'max_reconstruction_code_error':max_error,'lossless_compression':True,
-            'preview':'128 neutral; round(128+127*delta); integer stride; not an alpha layer'}
-    write_json(folder/'delta.json',report)
-    return report
-
-def blur(a,sigma):
-    return cv2.GaussianBlur(a,(0,0),sigma,borderType=cv2.BORDER_REFLECT_101)
-
+	R='<f4';Q='inf';J=source;F=folder;C=base;B=final;G,K=J.shape[:2];L=F/'delta_linear.npz';M=F/'delta_linear.building.npz';D=[float(Q),-float(Q)];H=0
+	with zipfile.ZipFile(M,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=2,allowZip64=_B)as S:
+		with S.open('delta_linear.npy','w',force_zip64=_B)as N:
+			np.lib.format.write_array_header_2_0(N,{'descr':R,_O:_D,_K:(G,K,3)})
+			for A in range(0,G,8):
+				O=C.srgb_to_linear(J[A:A+8]);E=C.srgb_to_linear(B[A:A+8])-O
+				if not np.all(np.isfinite(E)):raise ValueError('Non-finite Delta')
+				D[0]=min(D[0],float(E.min()));D[1]=max(D[1],float(E.max()));T=C.linear_to_srgb(O+E,B.dtype).astype(np.int32);U=np.max(np.abs(T-B[A:A+8].astype(np.int32)));H=max(H,int(U));N.write(E.astype(R,copy=_D).tobytes())
+	if H:raise ValueError('Delta reconstruction failed')
+	M.replace(L);I=max(1,math.ceil(max(G,K)/900));V=C.srgb_to_linear(B[::I,::I])-C.srgb_to_linear(J[::I,::I]);Image.fromarray(np.clip(np.rint(128+127*V),0,255).astype(np.uint8)).save(F/'delta-preview.png');P={'file':L.name,'key':'delta_linear',_K:[G,K,3],'dtype':'float32','space':'linear sRGB','definition':'decode(delivered final)-decode(original sRGB)','rgb_bit_depth':np.iinfo(B.dtype).bits,'range':D,'max_reconstruction_code_error':H,'lossless_compression':_B,'preview':'128 neutral; round(128+127*delta); integer stride; not an alpha layer'};write_json(F/'delta.json',P);return P
+def blur(a,sigma):return cv2.GaussianBlur(a,(0,0),sigma,borderType=cv2.BORDER_REFLECT_101)
 def recursive_regularize(field,guide):
-    """Four-direction convex recursions on the fixed anchor grid, three sweeps.
-
-    Custom coarse-guide variant inspired by recursive edge-aware filtering.
-    It smooths illumination coefficients, never the delivered photograph.
-    """
-    value=np.asarray(field,np.float32).copy();guide=np.asarray(guide,np.float32)
-    dh=1+POLICY['recursive_sigma_anchor_px']/POLICY['recursive_range_EV']*np.abs(np.diff(guide,axis=1))
-    dv=1+POLICY['recursive_sigma_anchor_px']/POLICY['recursive_range_EV']*np.abs(np.diff(guide,axis=0))
-    n=POLICY['recursive_iterations']
-    for i in range(n):
-        sigma=POLICY['recursive_sigma_anchor_px']*math.sqrt(3)*2**(n-i-1)/math.sqrt(4**n-1)
-        ah=np.exp(-math.sqrt(2)/sigma*dh).astype(np.float32)
-        av=np.exp(-math.sqrt(2)/sigma*dv).astype(np.float32)
-        for x in range(1,value.shape[1]):value[:,x]+=ah[:,x-1,None]*(value[:,x-1]-value[:,x])
-        for x in range(value.shape[1]-2,-1,-1):value[:,x]+=ah[:,x,None]*(value[:,x+1]-value[:,x])
-        for y in range(1,value.shape[0]):value[y]+=av[y-1,:,None]*(value[y-1]-value[y])
-        for y in range(value.shape[0]-2,-1,-1):value[y]+=av[y,:,None]*(value[y+1]-value[y])
-    return value
-
-def energy_ratio(low,ref,sigma):
-    return np.clip(np.log2((blur(ref,sigma)+.001)/(blur(low,sigma)+.001)),-3,3).astype(np.float32)
-
-def structure_confidence(low,ref):
-    sy=np.log2(low@old.LUMA+.001).astype(np.float32)
-    ry=np.log2(ref@old.LUMA+.001).astype(np.float32)
-    s=blur(sy,1.);r=blur(ry,1.)
-    sx=cv2.Sobel(s,cv2.CV_32F,1,0,ksize=3,scale=.125);sy=cv2.Sobel(s,cv2.CV_32F,0,1,ksize=3,scale=.125)
-    rx=cv2.Sobel(r,cv2.CV_32F,1,0,ksize=3,scale=.125);ry=cv2.Sobel(r,cv2.CV_32F,0,1,ksize=3,scale=.125)
-    ss=blur(sx*sx+sy*sy,3.);rr=blur(rx*rx+ry*ry,3.)
-    ncc=blur(sx*rx+sy*ry,3.)/np.maximum(np.sqrt(ss*rr),1e-6)
-    weight=np.clip((ncc-.25)/.40,0,1)
-    # No evidence of matching structure in nearly flat patches.
-    weight*=np.clip(np.minimum(ss,rr)/.002,0,1)
-    return weight.astype(np.float32),ncc.astype(np.float32)
-
-def make_models(low,ref,light):
-    rh,rw=low.shape[:2];shape=(math.ceil(rh/2),math.ceil(rw/2),3)
-    original=light.reshape(shape)
-    guide=blur(np.log2(low@old.LUMA+.001).astype(np.float32),3.)[::2,::2]
-    regular=recursive_regularize(original,guide)
-    energy=energy_ratio(low,ref,8.)[::2,::2]
-    confidence,ncc=structure_confidence(low,ref);confidence=confidence[::2,::2]
-    source_log=np.log2(low[::2,::2]+.001)
-    texture=source_log-blur(source_log,1.);gain_hi=original-blur(original,1.)
-    var=blur(np.mean(texture*texture,axis=2),4.)
-    gain_var=blur(np.mean(gain_hi*gain_hi,axis=2),4.)
-    cov=blur(np.mean(texture*gain_hi,axis=2),4.)
-    rho=cov/np.maximum(np.sqrt(var*gain_var),1e-6)
-    beta=np.clip(cov/np.maximum(var,1e-5),-.8,0.)
-    anti_weight=np.clip((-rho-.15)/.50,0,1)
-    corrected=np.clip(original-(anti_weight*beta)[:,:,None]*texture,-3,3)
-    multi=old.median(np.stack([energy_ratio(low,ref,s)[::2,::2] for s in (4.,8.,16.)]),0)
-    multi=recursive_regularize(multi,guide)
-    fine=np.clip(original-regular,-.25,.25)
-    combined=np.clip(multi+confidence[:,:,None]*fine,-3,3)
-    fields={'R08':original.reshape(-1,3),'F01':original.reshape(-1,3),
-        'F02':energy.reshape(-1,3),'F03':corrected.reshape(-1,3),'F05':regular.reshape(-1,3),
-        'F06':combined.reshape(-1,3),'confidence':confidence.ravel()}
-    facts={'mean_structure_confidence':float(confidence.mean()),
-           'fraction_confidence_above_half':float(np.mean(confidence>.5)),
-           'negative_texture_correction_mean_weight':float(anti_weight.mean()),
-           'fraction_negative_texture_correction_active':float(np.mean(anti_weight>0)),
-           'source_reference_NCC':ncc,'guide':guide,'anti_correction_weight':anti_weight}
-    return fields,facts
-
-def query_pixels(codes,a,rh,rw,y,stop,color_tree,space_tree):
-    h,w=codes.shape[:2]
-    xx=np.tile((np.arange(w,dtype=np.float32)+.5)*rw/w-.5,stop-y)
-    yy=np.repeat((np.arange(y,stop,dtype=np.float32)+.5)*rh/h-.5,w)
-    q=np.column_stack((xx/4.,yy/4.,codes[y:stop].reshape(-1,3).astype(np.float32)/(255*.075)))
-    _,color=color_tree.query(q,k=9,workers=2)
-    _,space=space_tree.query(q[:,:2],k=9,workers=2)
-    return color,space
-
+	D=guide;A=np.asarray(field,np.float32).copy();D=np.asarray(D,np.float32);I=1+POLICY[_E]/POLICY[_G]*np.abs(np.diff(D,axis=1));J=1+POLICY[_E]/POLICY[_G]*np.abs(np.diff(D,axis=0));E=POLICY[_M]
+	for K in range(E):
+		F=POLICY[_E]*math.sqrt(3)*2**(E-K-1)/math.sqrt(4**E-1);G=np.exp(-math.sqrt(2)/F*I).astype(np.float32);H=np.exp(-math.sqrt(2)/F*J).astype(np.float32)
+		for B in range(1,A.shape[1]):A[:,B]+=G[:,B-1,_A]*(A[:,B-1]-A[:,B])
+		for B in range(A.shape[1]-2,-1,-1):A[:,B]+=G[:,B,_A]*(A[:,B+1]-A[:,B])
+		for C in range(1,A.shape[0]):A[C]+=H[C-1,:,_A]*(A[C-1]-A[C])
+		for C in range(A.shape[0]-2,-1,-1):A[C]+=H[C,:,_A]*(A[C+1]-A[C])
+	return A
+def energy_ratio(low,ref,sigma):A=sigma;return np.clip(np.log2((blur(ref,A)+.001)/(blur(low,A)+.001)),-3,3).astype(np.float32)
+def structure_confidence(low,ref):A=np.log2(low@old.LUMA+.001).astype(np.float32);B=np.log2(ref@old.LUMA+.001).astype(np.float32);E=blur(A,_C);F=blur(B,_C);C=cv2.Sobel(E,cv2.CV_32F,1,0,ksize=3,scale=.125);A=cv2.Sobel(E,cv2.CV_32F,0,1,ksize=3,scale=.125);D=cv2.Sobel(F,cv2.CV_32F,1,0,ksize=3,scale=.125);B=cv2.Sobel(F,cv2.CV_32F,0,1,ksize=3,scale=.125);G=blur(C*C+A*A,3.);H=blur(D*D+B*B,3.);I=blur(C*D+A*B,3.)/np.maximum(np.sqrt(G*H),1e-06);J=np.clip((I-.25)/.4,0,1);J*=np.clip(np.minimum(G,H)/.002,0,1);return J.astype(np.float32),I.astype(np.float32)
+def make_models(low,ref,light):F=ref;B=low;N,O=B.shape[:2];P=math.ceil(N/2),math.ceil(O/2),3;A=light.reshape(P);G=blur(np.log2(B@old.LUMA+.001).astype(np.float32),3.)[::2,::2];J=recursive_regularize(A,G);Q=energy_ratio(B,F,8.)[::2,::2];C,R=structure_confidence(B,F);C=C[::2,::2];K=np.log2(B[::2,::2]+.001);D=K-blur(K,_C);H=A-blur(A,_C);L=blur(np.mean(D*D,axis=2),4.);S=blur(np.mean(H*H,axis=2),4.);M=blur(np.mean(D*H,axis=2),4.);T=M/np.maximum(np.sqrt(L*S),1e-06);U=np.clip(M/np.maximum(L,1e-05),-.8,.0);E=np.clip((-T-.15)/.5,0,1);V=np.clip(A-(E*U)[:,:,_A]*D,-3,3);I=old.median(np.stack([energy_ratio(B,F,A)[::2,::2]for A in(4.,8.,16.)]),0);I=recursive_regularize(I,G);W=np.clip(A-J,-.25,.25);X=np.clip(I+C[:,:,_A]*W,-3,3);Y={'R08':A.reshape(-1,3),_L:A.reshape(-1,3),_F:Q.reshape(-1,3),'F03':V.reshape(-1,3),'F05':J.reshape(-1,3),'F06':X.reshape(-1,3),_P:C.ravel()};Z={'mean_structure_confidence':float(C.mean()),'fraction_confidence_above_half':float(np.mean(C>.5)),'negative_texture_correction_mean_weight':float(E.mean()),'fraction_negative_texture_correction_active':float(np.mean(E>0)),'source_reference_NCC':R,'guide':G,'anti_correction_weight':E};return Y,Z
+def query_pixels(codes,a,rh,rw,y,stop,color_tree,space_tree):C=codes;A=stop;E,B=C.shape[:2];F=np.tile((np.arange(B,dtype=np.float32)+.5)*rw/B-.5,A-y);G=np.repeat((np.arange(y,A,dtype=np.float32)+.5)*rh/E-.5,B);D=np.column_stack((F/4.,G/4.,C[y:A].reshape(-1,3).astype(np.float32)/19.125));H,I=color_tree.query(D,k=9,workers=2);H,J=space_tree.query(D[:,:2],k=9,workers=2);return I,J
 def evaluate_gain(method,fields,color,space):
-    if method=='F01':ev=old.median(fields['F01'][space],1)
-    elif method=='F02':ev=old.median(fields['F02'][space],1)
-    elif method=='F04':
-        weight=old.median(fields['confidence'][space],1)[:,None]
-        ev=weight*old.median(fields['R08'][color],1)+(1-weight)*old.median(fields['F02'][space],1)
-    else:ev=old.median(fields[method][color],1)
-    return np.clip(ev,-3,3)
-
+	E=color;C=space;B=method;A=fields
+	if B==_L:D=old.median(A[_L][C],1)
+	elif B==_F:D=old.median(A[_F][C],1)
+	elif B=='F04':F=old.median(A[_P][C],1)[:,_A];D=F*old.median(A['R08'][E],1)+(1-F)*old.median(A[_F][C],1)
+	else:D=old.median(A[B][E],1)
+	return np.clip(D,-3,3)

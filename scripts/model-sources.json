@@ -1,0 +1,110 @@
+[
+  {
+    "model": "normal",
+    "path": "upstream/dsine/models/dsine/v02.py",
+    "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/dsine/v02.py",
+    "sha256": "14e99e2769c63b209ddf9a25096f2481a08a81c0196f2a8a8bac80454e125ffb"
+  },
+  {
+    "model": "normal",
+    "path": "upstream/dsine/models/dsine/submodules.py",
+    "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/dsine/submodules.py",
+    "sha256": "44eafd61b1488125730d2e228188f5022038b3d5c55cdff7d5bb226c1c57240d"
+  },
+  {
+    "model": "normal",
+    "path": "upstream/dsine/models/conv_encoder_decoder/submodules.py",
+    "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/conv_encoder_decoder/submodules.py",
+    "sha256": "1d174f519d805026a28f2e36331fd674bab63d6b1a18e639f1e3249693ba6c7d"
+  },
+  {
+    "model": "normal",
+    "path": "upstream/dsine/utils/rotation.py",
+    "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/rotation.py",
+    "sha256": "c2b012204fd1f1efa04d2a9b04a55634fa53a35a8e811df2dc680df7799d3c94"
+  },
+  {
+    "model": "normal",
+    "path": "upstream/dsine/LICENSE",
+    "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/LICENSE",
+    "sha256": "ec5c61024c3ce6fc3cb3e4b66592971921a679941150846dc9cd60154bff9844"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/model.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/model.py",
+    "sha256": "0c97c9731679814a5c7150bf358ec41e33358339800152a9f6bff0a2786098cd"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/streaming.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/streaming.py",
+    "sha256": "f6feb102911221161fbf15576c983b7bc07449e9a3a620e3f7f4c32d602415c2"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/utils.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/utils.py",
+    "sha256": "eb459fd736e9e8a9287985b3d33ccca9e18d126ab2b5eb27c41d37a6dd1be19b"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/__init__.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/__init__.py",
+    "sha256": "ba4a7dd8d6fcfe3d32260f1d55d411fccce98ed5b2c713f924d75c83e56e981b"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/network/decoder.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/network/decoder.py",
+    "sha256": "0fa27e03db7cdb8721a0131e0cebe1d6c6971af83b1f90c575a6fecd9bfc0dda"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/network/encoder.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/network/encoder.py",
+    "sha256": "c4b467b484d12c988422d2e5d8e25bf445c8c332657735030fed16736c93a2b6"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/network/fov.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/network/fov.py",
+    "sha256": "fab6732b293403f7eadff32710bf14311dd957513042eaaac73b915d49d19dfb"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/src/depth_pro_2/network/__init__.py",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/src/depth_pro_2/network/__init__.py",
+    "sha256": "8ca8ed7f11eb9ee6d627843d7e4610d0d679c7ecccc6a0e426645e6040982eba"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/LICENSE",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/LICENSE",
+    "sha256": "aa9b979cc918cace3726031bb32dcde0f1d4666db65dbed1bbe19a7ac62d3f02"
+  },
+  {
+    "model": "depth",
+    "path": "upstream/depth/LICENSE_MODEL",
+    "url": "https://raw.githubusercontent.com/apple-aiml-research/ml-depth-pro-2/aa389cbb0b74341664ed663a0966c859905cd6c0/LICENSE_MODEL",
+    "sha256": "343c50837f76e2536440b8fd0faf5038cf75e883b49334b79a2f826f55510c5b"
+  },
+  {
+    "model": "depth",
+    "path": "weights/config.json",
+    "url": "https://huggingface.co/apple/DepthPro2-S/resolve/903a1c1ade918831d138adcc4aedbcc8f4da0078/config.json",
+    "sha256": "42e0a8202b5260a1acbf4e8924745edf96feb0ebff75455c1e291e10505e8c04"
+  },
+  {
+    "model": "normal",
+    "path": "weights/dsine.pt",
+    "url": "https://drive.google.com/drive/folders/1t3LMJIIrSnCGwOEf53Cyg0lkSXd3M4Hm",
+    "sha256": "629472c66ea9ec83bab6ba7c957ad7d983bb9c91063a54ad74ff5b8229cbf22f"
+  },
+  {
+    "model": "depth",
+    "path": "weights/model.safetensors",
+    "url": "https://huggingface.co/apple/DepthPro2-S/resolve/903a1c1ade918831d138adcc4aedbcc8f4da0078/model.safetensors",
+    "sha256": "583c4d630779fd231f969c738733624963ad34bd3c29f9c64088257e3436f97c"
+  }
+]

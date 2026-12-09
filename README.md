@@ -4,44 +4,36 @@
 
 ——F. Scott Fitzgerald，《了不起的盖茨比》第一章
 
-# 闪光灯 Skills
-
-Photography Relighting · 原图重打光
+# 闪光灯 Skill
 
 照片已经拍完，灯还可以重新摆。
 
-一张自拍，脸藏在阴影里。加一盏正面直闪，脸颊和鼻尖就有了亮点。把灯搬到左边，换成大柔光箱，脸上的明暗又慢慢铺开。也可以再摆一盏灯，只照头发和肩膀。
+给攀岩的人从左边补点光，让花园里的人头发边上亮一点。你可以直接拿一张原尺寸 PNG，也可以打开本地三维打光台，自己挪灯、改颜色，再按原片宽高保存。
 
-## 两种输出
+**使用范围为非商用研究。** 本项目自有代码采用 [PolyForm Noncommercial 1.0.0](LICENSE)。打光用到的 **Apple Depth Pro 2-S 和 DSINE 均为不可商用的研究授权版本**。个人下载者也需要满足模型各自的研究用途条款。商业修图服务、付费产品集成等用途需另行取得相应权利人的许可。[两套模型的完整条款与出处](licenses/MODELS.md)
 
-| 模式 | 你拿到的照片 |
-| --- | --- |
-| **模型直出** | 图像模型生成的完整打光照片，尺寸由图像模型决定。 |
-| **原尺寸融合** | 把生成图里的光照映射回原片，在原片的像素网格上合成，输出宽高与原片一致的 PNG。 |
+## 安装
 
-默认用模型直出。想保留相机原片的尺寸、画质或位深，可以说「保留原尺寸，给我 PNG 文件」。原尺寸融合以用户提供的完整原片文件合成，下载标为「原尺寸成品」的文件。8 位照片输出 8 位 PNG，16 位 sRGB PNG 或 TIFF 输出 16 位 PNG。
+1. 下载 [闪光灯 Skill 安装包](https://raw.githubusercontent.com/Leipengpeng/flash-photo-skill/main/flash-photo-skill.zip)。在 DeepSeek Harness 中选择存放照片的工作区，把 ZIP 解压到工作区的 `.dsh\skills`。Codex 用户可解压到 `%USERPROFILE%\.codex\skills`。解压后从 `flash-photo-skill` 文件夹进入，里面有 `SKILL.md` 和 `run.cmd`。
+2. 在 Windows x64 上准备 Python 3.13。阅读两套研究许可，从 [DSINE 作者的下载目录](https://drive.google.com/drive/folders/1t3LMJIIrSnCGwOEf53Cyg0lkSXd3M4Hm) 取 `exp001_cvpr2024/dsine.pt`。在 Skill 文件夹的 PowerShell 里运行下面的命令，把引号内换成刚下载的文件路径。
+3. 首次配置会建立本地 Python 环境，从上游下载固定版本的研究代码与 Apple 权重，校验 SHA-256。模型默认缓存在 `%USERPROFILE%\.cache\flash-photo-research`。之后的补光和网页导出都在本机进行。
 
-想对比两种结果，可以说「两张都给我」，共用一张完整打光图。
+```powershell
+.\setup.cmd "D:\模型\exp001_cvpr2024\dsine.pt"
+```
 
-## 怎样布光
+已有合法取得的 A 版 ONNX 文件时，也可以运行 `.\setup.cmd --onnx`，把 `depth-pro-2-s.onnx` 和 `dsine.onnx` 放进 Skill 的 `geometry-runtime\models`。也可用环境变量 `PHOTO_LIGHT_ONNX_DIR` 指向两份模型所在的目录。该路径使用与录屏相同的 ONNX Runtime CPU 推理。首次安装的原始权重路径使用官方网络的 PyTorch CPU 推理。
 
-Skill 先看照片里的远近和遮挡，再分辨皮肤、衣服、玻璃和金属。接着按灯的形状、大小、方向和强度安排亮部、阴影和反光，生成完整的打光图。选择原尺寸融合时，再从成图提取照明，用原片自己的纹理合成。
+## 给照片打光
 
-可以用正面或侧面硬闪、矩形／八角／长条柔光箱、环灯、灯碟、聚光、墙顶跳闪，也可以组合主灯、补光灯和轮廓灯。
+> 攀岩那张脸有点暗，从左边补点光。修好把原来大小的图给我。
 
-## 安装与使用
+> 戴眼镜那张我想自己挪挪灯，帮我打开打光台。
 
-下载 [Skill 安装包](https://raw.githubusercontent.com/Leipengpeng/flash-photo-skill/main/flash-photo-skill.zip)。
+网页有 15 套预设，涵盖直闪、左右硬光、矩形和八角柔光箱、长条轮廓光、环形灯、圆形聚光和双灯。直接出图支持其中 8 套。多图打光台保留每张照片在当前页面里调过的灯位。输出是原像素宽高的 8 位 sRGB PNG。深度默认长边最多 1536 像素，法线在原图网格分块估计。[Skill 调用说明](SKILL.md)
 
-- **Codex**：解压后把 `flash-photo-skill` 文件夹放进 Codex 的 `skills` 目录。Windows 默认是 `%USERPROFILE%\.codex\skills`，设置过 `CODEX_HOME` 时用它下面的 `skills` 目录。
-- **豆包**：打开「技能 → 添加 → 上传技能」，选中下载的 ZIP，然后在对话中使用技能。
+## 版本与许可
 
-附上照片，再说你想要的光。
+本版沿用原片的像素网格、Depth Pro 2-S 深度、DSINE 法线与面光源计算。公开安装包采用标识符混淆和无源码映射的浏览器构建。权利与限制见 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和[模型许可](licenses/MODELS.md)。
 
-> 给这张照片加一盏明显的正面直闪，直接出图。
->
-> 把灯移到左边，换成大柔光箱，输出保留原尺寸。
->
-> 用主灯打亮脸，再用右后方的轮廓灯勾出头发和肩膀。模型直出和原尺寸版都给我。
-
-[技能流程](SKILL.md) · [原尺寸融合](references/native-fusion.md) · [来源](references/provenance.md)
+此前的生成式闪光灯、原尺寸融合与 16 位输入流程仍可按[旧流程说明](references/legacy-skill.md)调用。旧版安装包保存在[历史快照](https://github.com/Leipengpeng/flash-photo-skill/tree/78b2b1faae9f0c4682d0edce8d86f069269e3e7e)。

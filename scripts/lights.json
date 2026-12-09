@@ -1,0 +1,151 @@
+[
+  {
+    "id": "pink",
+    "name": "玫红正面直闪",
+    "lights": [
+      {
+        "color": "#FF238E",
+        "power": 9,
+        "az": 7,
+        "el": 10,
+        "dist": 0.62,
+        "size": 0.045,
+        "aspect": 0.7,
+        "beam": 75,
+        "edge": 0.25
+      }
+    ]
+  },
+  {
+    "id": "cyan-hard",
+    "name": "青色左侧硬光",
+    "lights": [
+      {
+        "color": "#05DBFF",
+        "power": 10,
+        "az": -52,
+        "el": 19,
+        "dist": 0.66,
+        "size": 0.045,
+        "aspect": 1.35,
+        "beam": 68,
+        "edge": 0.28
+      }
+    ]
+  },
+  {
+    "id": "cyan-soft",
+    "name": "青色左侧大柔光箱",
+    "lights": [
+      {
+        "color": "#05DBFF",
+        "power": 10,
+        "az": -52,
+        "el": 19,
+        "dist": 0.66,
+        "size": 1,
+        "aspect": 1.35,
+        "beam": 68,
+        "edge": 0.28
+      }
+    ]
+  },
+  {
+    "id": "dual",
+    "name": "橙色主灯 × 蓝紫轮廓灯",
+    "lights": [
+      {
+        "color": "#FF6817",
+        "power": 8,
+        "az": -39,
+        "el": 21,
+        "dist": 0.7,
+        "size": 0.55,
+        "aspect": 1.25,
+        "beam": 70,
+        "edge": 0.3
+      },
+      {
+        "color": "#6760FF",
+        "power": 12,
+        "az": 106,
+        "el": 12,
+        "dist": 0.65,
+        "size": 0.28,
+        "aspect": 2,
+        "beam": 78,
+        "edge": 0.27
+      }
+    ]
+  },
+  {
+    "id": "cyan-right",
+    "name": "青色右侧硬光",
+    "lights": [
+      {
+        "color": "#05DBFF",
+        "power": 10,
+        "az": 52,
+        "el": 19,
+        "dist": 0.66,
+        "size": 0.045,
+        "aspect": 1.35,
+        "beam": 68,
+        "edge": 0.28
+      }
+    ]
+  },
+  {
+    "id": "rear-strip",
+    "name": "蓝紫右后条形轮廓灯",
+    "lights": [
+      {
+        "color": "#7850FF",
+        "power": 13,
+        "az": 124,
+        "el": 12,
+        "dist": 0.7,
+        "size": 0.14,
+        "aspect": 5,
+        "beam": 73,
+        "edge": 0.23
+      }
+    ]
+  },
+  {
+    "id": "top-octa",
+    "name": "金黄顶部八角柔光箱",
+    "lights": [
+      {
+        "shape": "octagon",
+        "color": "#FFB520",
+        "power": 10,
+        "az": -5,
+        "el": 66,
+        "dist": 0.7,
+        "size": 0.95,
+        "aspect": 1,
+        "beam": 73,
+        "edge": 0.3
+      }
+    ]
+  },
+  {
+    "id": "pink-ring",
+    "name": "玫红正面环形灯",
+    "lights": [
+      {
+        "color": "#FF238E",
+        "power": 9,
+        "az": 7,
+        "el": 10,
+        "dist": 0.62,
+        "size": 0.98,
+        "aspect": 1,
+        "beam": 75,
+        "edge": 0.25,
+        "shape": "ring"
+      }
+    ]
+  }
+]
