@@ -14,6 +14,8 @@
 
 ## 安装
 
+**第一次用 Agent 安装？** 打开[从原始模型权重部署的逐步指南](docs/agent-setup.md)。里面有可以直接发给 Codex 或 DeepSeek Harness 的话、DSINE 单文件下载入口、Apple 权重与配置的取得方法，以及用一张照片验收的命令。
+
 1. 下载 [闪光灯 Skill 安装包](https://raw.githubusercontent.com/Leipengpeng/flash-photo-skill/main/flash-photo-skill.zip)。在 DeepSeek Harness 中选择存放照片的工作区，把 ZIP 解压到工作区的 `.dsh\skills`。Codex 用户可解压到 `%USERPROFILE%\.codex\skills`。解压后从 `flash-photo-skill` 文件夹进入，里面有 `SKILL.md` 和 `run.cmd`。
 2. 在 Windows x64 上准备 Python 3.13。阅读两套研究许可，从 [DSINE 作者的下载目录](https://drive.google.com/drive/folders/1t3LMJIIrSnCGwOEf53Cyg0lkSXd3M4Hm) 取 `exp001_cvpr2024/dsine.pt`。在 Skill 文件夹的 PowerShell 里运行下面的命令，把引号内换成刚下载的文件路径。
 3. 首次配置会建立本地 Python 环境，从上游下载固定版本的研究代码与 Apple 权重，校验 SHA-256。模型默认缓存在 `%USERPROFILE%\.cache\flash-photo-research`。之后的补光和网页导出都在本机进行。
