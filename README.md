@@ -24,7 +24,9 @@
 .\setup.cmd "D:\模型\exp001_cvpr2024\dsine.pt"
 ```
 
-已有合法取得的 A 版 ONNX 文件时，也可以运行 `.\setup.cmd --onnx`，把 `depth-pro-2-s.onnx` 和 `dsine.onnx` 放进 Skill 的 `geometry-runtime\models`。也可用环境变量 `PHOTO_LIGHT_ONNX_DIR` 指向两份模型所在的目录。该路径使用与录屏相同的 ONNX Runtime CPU 推理。首次安装的原始权重路径使用官方网络的 PyTorch CPU 推理。
+已有合法取得的 A 版 ONNX 文件时，先把 `depth-pro-2-s.onnx` 和 `dsine.onnx` 放进 Skill 的 `geometry-runtime\models`，再运行 `.\setup.cmd --onnx`。从旧版升级可以直接运行 `.\setup.cmd --onnx --from "D:\旧版\flash-photo-skill"`，脚本会导入并校验两份模型。也可用 `PHOTO_LIGHT_ONNX_DIR` 指向现有模型目录，或用 `PHOTO_LIGHT_PYTHON` 指向已有 Python 环境。两套模型的小图推理都通过后，终端会提示“ONNX 模型已就绪（ONNX Runtime CPU），可以出图”。
+
+安装过程分四个阶段，日志保存在 `setup.log` 和 `setup-pip.log`。依赖安装绕过 pip 缓存，每十秒报告进度，并设置阶段总时限。中断后重跑同一条命令可恢复环境，模型下载支持重试和续传。已有完整离线包可直接运行 `run.cmd`；使用核心包离线安装时，先准备模型与依赖 wheels。详细命令见[迁移、离线安装与排错](docs/agent-setup.md#5-从旧版或已有环境迁移)。
 
 ## 给照片打光
 

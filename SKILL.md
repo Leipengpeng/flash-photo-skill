@@ -7,7 +7,7 @@ description: 给实拍照片补光，使用 Depth Pro 2-S 深度和 DSINE 法线
 
 本项目自有程序采用 PolyForm Noncommercial 1.0.0。**Depth Pro 2-S 和 DSINE 都是不可商用的研究授权模型**。首次安装前向使用者说明适用范围，参阅[许可与模型来源](licenses/MODELS.md)及[安装说明](README.md)。已有本机可用环境时直接处理照片。
 
-首次部署请按[给 Agent 的部署指南](docs/agent-setup.md)检查本机环境，向用户提供 DSINE 官方单文件入口，补齐 Apple 权重并验证一次出图和网页导出。
+首次部署请按[给 Agent 的部署指南](docs/agent-setup.md)检查本机环境。已有 ONNX 或完整环境时优先复用，通过 `setup.cmd --onnx --from "旧版目录"` 迁移，或设置 `PHOTO_LIGHT_ONNX_DIR`、`PHOTO_LIGHT_PYTHON`。首次使用原始权重时提供 DSINE 官方单文件入口，由脚本补齐 Apple 权重。安装必须以两套模型的小图推理通过为完成依据，然后验证一次出图和网页导出。出现失败时读取 `setup.log`、`setup-pip.log` 中的实际错误，按指南恢复。
 
 从本 Skill 安装目录运行以下命令。用工作区内完整的原片文件，各图使用独立输出目录。
 

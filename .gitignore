@@ -6,3 +6,8 @@ geometry-runtime/
 *.safetensors
 *.pt
 *.map
+setup.log
+setup-pip.log
+.setup.lock
+.venv.incomplete-*/
+wheels/

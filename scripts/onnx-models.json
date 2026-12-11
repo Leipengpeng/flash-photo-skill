@@ -1,0 +1,10 @@
+{
+  "depth-pro-2-s.onnx": {
+    "bytes": 97547709,
+    "sha256": "09c20b34cedba3bbc911bb12f74d8069ad02b4dfb231f4ff626d6fd1ddaf53c6"
+  },
+  "dsine.onnx": {
+    "bytes": 290417637,
+    "sha256": "54e42a5227d7a36b3d8265bc4e799ff51df3816558cc1463b0e3ce53545f8502"
+  }
+}

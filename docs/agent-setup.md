@@ -1,6 +1,6 @@
 # 用 Agent 部署闪光灯 Skill
 
-第一次安装时，先用浏览器取一份 DSINE 法线权重，再把文件路径交给 Agent。安装脚本会配置 Python 环境，下载 Apple 深度模型，并逐个校验文件。配好后，两套模型都在本机运行，同一台电脑可以反复给不同照片打光。
+首次使用原始权重时，用浏览器取一份 DSINE 法线权重，再把文件路径交给 Agent。安装脚本会配置 Python 环境，下载 Apple 深度模型，并逐个校验文件。已有旧版 ONNX 或完整环境的用户可以直接按第 5 节迁移。配好后，两套模型都在本机运行，同一台电脑可以反复给不同照片打光。
 
 ## 可以直接发给 Agent 的话
 
@@ -43,7 +43,7 @@ if ((Get-FileHash -LiteralPath $dsine -Algorithm SHA256).Hash -ne $expected) {
 .\setup.cmd "D:\模型\exp001_cvpr2024\dsine.pt"
 ```
 
-终端显示 **“两套研究模型的文件已核验。”** 并打印缓存路径，就可以用照片试一次。缓存的 `weights\` 下应当有 `dsine.pt`、`model.safetensors`、`config.json`，`upstream\` 下应当有 `depth\` 和 `dsine\`。
+脚本会依次报告 Python 与模型检查、环境配置、模型准备、小图推理四个阶段。终端最终显示 **“原始模型已就绪（Upstream PyTorch CPU），可以出图。”** 后，就可以用照片试一次。缓存的 `weights\` 下应当有 `dsine.pt`、`model.safetensors`、`config.json`，`upstream\` 下应当有 `depth\` 和 `dsine\`。安装和 pip 的详细日志分别位于 Skill 根目录的 `setup.log`、`setup-pip.log`。
 
 ## 4. 用一张照片验收
 
@@ -70,7 +70,73 @@ if ($LASTEXITCODE -ne 0) { throw '出图失败，请检查上一条命令的输�
 
 | 情况 | 操作 |
 | --- | --- |
-| 已合法取得本 Skill 使用的两份 ONNX | 把 `depth-pro-2-s.onnx`、`dsine.onnx` 放在 Skill 的 `geometry-runtime\models\`，或用 `$env:PHOTO_LIGHT_ONNX_DIR` 指向同时含有这两份文件的目录，再运行 `.\setup.cmd --onnx`。运行第 4 步即可验证，场景记录应为 `ONNX Runtime CPU`。这个安装选项只装运行环境；首次从原始权重部署请走第 2、3 步。 |
+| 已合法取得本 Skill 使用的两份 ONNX | 把 `depth-pro-2-s.onnx`、`dsine.onnx` 放在 Skill 的 `geometry-runtime\models\`，或用 `$env:PHOTO_LIGHT_ONNX_DIR` 指向同时含有这两份文件的目录，再运行 `.\setup.cmd --onnx`。脚本会校验模型 SHA-256，创建两套推理会话并实际运行小图。只有全部通过后才返回成功。场景记录应为 `ONNX Runtime CPU`。 |
 | 下载中断或出现 `SHA-256 mismatch` | 对照[清单](../scripts/model-sources.json)定位报错文件；DSINE 核对实验名，Apple 核对固定版本和文件名。修正文件或恢复网络后，用同一条命令重跑安装，已校验的缓存会直接复用。 |
 | 安装成功，Agent 却找不到模型 | 比对安装时打印的缓存目录和 Agent 当前的 Windows 用户、`PHOTO_LIGHT_HOME`。若要使用原始权重，检查是否设置了 `PHOTO_LIGHT_ONNX_DIR`，以及 Skill 中是否已有 ONNX 模型。运行器会优先选择成对的 ONNX 文件。 |
 | Agent 找不到 Skill 或窗口没有弹出 | 确认当前会话打开了正确的工作区，解压后能在 Skill 根目录找到 `SKILL.md`，必要时重新打开 Agent 会话。网页已经生成时，可在文件管理器中直接双击结果目录里的 `打光台.html`。 |
+
+## 5. 从旧版或已有环境迁移
+
+先在终端运行下面的命令核对 Python。安装入口会检查版本和位数，当前依赖使用 Python 3.13 x64。
+
+~~~powershell
+where.exe python
+python -c "import sys,struct; print(sys.executable,sys.version,struct.calcsize('P')*8)"
+~~~
+
+**把旧模型复制进新版 Skill**，在新版 Skill 文件夹执行。旧目录可以是 Skill 根目录、geometry-runtime 或 models 文件夹。
+
+~~~powershell
+.\setup.cmd --onnx --from "D:\旧版\flash-photo-skill"
+~~~
+
+**直接复用旧模型与已有 Python 环境**，在同一个 PowerShell 会话执行，随后继续用 run.cmd 出图。将下面两项都替换为实际路径。已有环境可以是正常安装的 Python、虚拟环境或旧完整包的 geometry-runtime/python.exe。
+
+~~~powershell
+$env:PHOTO_LIGHT_ONNX_DIR = 'D:\旧版\flash-photo-skill\geometry-runtime\models'
+$env:PHOTO_LIGHT_PYTHON = 'D:\已有环境\Scripts\python.exe'
+.\setup.cmd --onnx --offline
+.\run.cmd "D:\照片\人像.jpg" --out "D:\照片\补光结果" --preset cyan-soft --png
+~~~
+
+环境变量在当前终端会话生效，Agent 启动新终端时需要设置相同值。run.cmd 会探测显式指定的环境、Skill 的 .venv、包内 geometry-runtime，最后尝试 PATH 上的 Python。若某个环境依赖不全，会说明原因并继续检查下一个。
+
+## 6. 离线安装
+
+完整包包含可运行的 Windows x64 环境与两份 ONNX，完整解压后使用 run.cmd。核心包需要先取得 Python 3.13 x64、两份 ONNX 和依赖 wheels。
+
+在可联网的 Windows x64、Python 3.13 电脑上，使用当前 Skill 的依赖清单准备 wheels，再把生成的 wheels 文件夹复制到离线电脑的 Skill 根目录。这里的 --no-cache-dir 仅绕过当前 pip 缓存。
+
+~~~powershell
+python -u -m pip download --no-cache-dir --only-binary :all: --dest wheels -r scripts\requirements-studio.txt
+~~~
+
+在离线电脑执行下面的命令。--offline 会要求依赖全部来自已有环境或本地 wheels，并阻止联网回退。
+
+~~~powershell
+.\setup.cmd --onnx --from "D:\旧版\flash-photo-skill" --offline --wheels ".\wheels"
+~~~
+
+若希望导入已经下载的原始权重与上游模型代码，可以用 --from 指向包含 weights 和 upstream 的完整缓存，也可以指向完整包的 original-models 目录。原始权重路线的离线安装还需要包含 PyTorch、torchvision 及 requirements-models.txt 中全部依赖的 wheel 文件，或已有可用环境。
+
+~~~powershell
+$env:PHOTO_LIGHT_HOME = 'D:\模型\flash-photo-research'
+.\setup.cmd --from "D:\旧版\original-models" --offline --wheels "D:\离线依赖"
+~~~
+
+典型空间占用供规划磁盘时参考。两份 ONNX 合计约 388 MB，轻量 Python 环境约一至数百 MB，PyTorch 路线需额外数 GB。当前包含原始权重、ONNX 与运行时的完整归档解压约 1.16 GB（含离线 wheels）。照片、法线和临时文件另占空间。
+
+## 7. 安装排错
+
+| 现象 | 处理 |
+| --- | --- |
+| pip 长时间停在同一行或涉及 304 缓存响应 | 新安装命令始终使用 --no-cache-dir，并每十秒输出心跳。先看 setup-pip.log 的最后一个动作。每个安装子进程默认最多 1200 秒，达到时限会停止并返回失败；需要慢网长时间下载时可加 --timeout 3600。 |
+| 安装中断，.venv 存在但缺依赖 | 重跑原安装命令即可修复。需要强制重装本 Skill 的依赖时加 --repair。程序会尽量修复现有环境；解释器已无法启动时，把旧目录保留为 .venv.incomplete-时间戳后再创建。 |
+| ONNX 模型缺少、损坏或放错目录 | setup.cmd --onnx 会在装依赖前明确列出问题文件。用 --from 指向旧版正确模型，或检查 PHOTO_LIGHT_ONNX_DIR。固定版模型的尺寸与 SHA-256 记录在 scripts/onnx-models.json。 |
+| 下载在中途断开 | 模型准备器按块显示进度，网络读取超时为 30 秒，每个文件最多尝试三次。未完成内容保存为 .part，下次续传；服务器不支持 Range 时会从头重新获取。SHA-256 不符时会丢弃该未完成文件并重试。 |
+| 代理环境下包索引或模型站点不可达 | 让 Agent 从实际错误检查代理。确有本机 HTTP 代理时，可在同一终端设置 HTTPS_PROXY 和 HTTP_PROXY，值使用本机实际地址。pip 与模型下载器都读取这些变量。 |
+| 中文路径或输出乱码 | 两个 .cmd 入口已启用 UTF-8。直接调用 Python 脚本时使用 python -u -X utf8。 |
+| git clone 报 Schannel / SEC_E_NO_CREDENTIALS | 直接通过本指南的 HTTPS ZIP 链接下载并解压，再从解压目录安装。 |
+| Pillow 报 broken data stream | 安装预检会执行一次 PNG 编码、解码。若预检失败，用 --repair 修复依赖；若预检通过而某张照片失败，应检查该照片本身是否完整，再将实际错误写入问题反馈。 |
+
+提交安装问题时，附上 setup.log、setup-pip.log 中的相关报错、Python 路径与版本、使用的安装命令。涉及账号、代理凭证等个人信息时，分享前先作遮挡。

@@ -98,8 +98,9 @@
   {
     "model": "normal",
     "path": "weights/dsine.pt",
-    "url": "https://drive.google.com/drive/folders/1t3LMJIIrSnCGwOEf53Cyg0lkSXd3M4Hm",
-    "sha256": "629472c66ea9ec83bab6ba7c957ad7d983bb9c91063a54ad74ff5b8229cbf22f"
+    "sha256": "629472c66ea9ec83bab6ba7c957ad7d983bb9c91063a54ad74ff5b8229cbf22f",
+    "source_page": "https://drive.google.com/file/d/1Wyiei4a-lVM6izjTNoBLIC5-Rcy4jnaC/view",
+    "download": "manual"
   },
   {
     "model": "depth",
