@@ -41,3 +41,9 @@
 本版沿用原片的像素网格、Depth Pro 2-S 深度、DSINE 法线与面光源计算。公开安装包采用标识符混淆和无源码映射的浏览器构建。权利与限制见 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和[模型许可](licenses/MODELS.md)。
 
 此前的生成式闪光灯、原尺寸融合与 16 位输入流程仍可按[旧流程说明](references/legacy-skill.md)调用。旧版安装包保存在[历史快照](https://github.com/Leipengpeng/flash-photo-skill/tree/78b2b1faae9f0c4682d0edce8d86f069269e3e7e)。
+
+---
+
+也可以在浏览器里体验照片补光，拖动灯具，比较不同方向的光。
+
+[打光台（中文）](https://relightdesk.cn/) · [RelightDesk (English)](https://relightdesk.net/)
